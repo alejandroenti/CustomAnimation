@@ -24,6 +24,7 @@ public class Main extends ApplicationAdapter {
     private Texture backgroundTexture;
     private Texture walkingAnimationTexture;
     private TextureRegion currentFrame;
+    private TextureRegion[][] walkingFrames;
 
     private Animation<TextureRegion> walkingAnimation;
 
@@ -32,6 +33,7 @@ public class Main extends ApplicationAdapter {
     private float speed;
     private float posX;
     private int dir;
+    private boolean isFlipped;
     private int spriteSize;
 
     @Override
@@ -42,7 +44,7 @@ public class Main extends ApplicationAdapter {
         backgroundTexture = new Texture(Gdx.files.internal("images/background.png"));
         walkingAnimationTexture = new Texture(Gdx.files.internal("images/walking.png"));
 
-        TextureRegion[][] walkingFrames = TextureRegion.split(walkingAnimationTexture,
+         walkingFrames = TextureRegion.split(walkingAnimationTexture,
             walkingAnimationTexture.getWidth() / FRAME_COLS,
             walkingAnimationTexture.getHeight()
             );
@@ -54,6 +56,7 @@ public class Main extends ApplicationAdapter {
         dir = 1;
         speed = 1.2f;
         spriteSize = 2;
+        isFlipped = false;
     }
 
     @Override
@@ -76,18 +79,33 @@ public class Main extends ApplicationAdapter {
     }
 
     private void input() {
-        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
-            posX += speed * Gdx.graphics.getDeltaTime();
-            dir = 1;
-        }
-        else if (Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
-            posX -= speed * Gdx.graphics.getDeltaTime();
-            dir = -1;
+        boolean rightPressed = Gdx.input.isKeyPressed(Input.Keys.RIGHT);
+        boolean leftPressed = Gdx.input.isKeyPressed(Input.Keys.LEFT);
+
+        if (rightPressed) {
+            if (dir != 1) {
+                dir = 1;
+                if (isFlipped) {
+                    flipAnimationFrames(walkingFrames[0]);
+                }
+            }
+        } else if (leftPressed) {
+            if (dir != -1) {
+                dir = -1;
+                if (!isFlipped) {
+                    flipAnimationFrames(walkingFrames[0]);
+                }
+            }
+        } else {
+            dir = 0;
         }
     }
 
     private void logic() {
-        stateTime += Gdx.graphics.getDeltaTime();
+        stateTime = dir == 0 ?
+            0 :
+            stateTime + Gdx.graphics.getDeltaTime();
+        posX += speed * dir * Gdx.graphics.getDeltaTime();
     }
 
     private void draw() {
@@ -100,8 +118,15 @@ public class Main extends ApplicationAdapter {
         batch.begin();
 
         batch.draw(backgroundTexture, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
-        batch.draw(frame, posX, 0.2f, spriteSize, spriteSize);
+        batch.draw(currentFrame, posX, 0.2f, spriteSize, spriteSize);
 
         batch.end();
+    }
+
+    private void flipAnimationFrames(TextureRegion[] frames) {
+        for (TextureRegion frame : frames) {
+            frame.flip(true, false);
+        }
+        isFlipped = !isFlipped;
     }
 }
